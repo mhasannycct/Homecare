@@ -1,0 +1,527 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>LHCSA Licensing Proposal Presentation</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" integrity="sha384-3o0qY7G6L5eD8f1h1g1eD8f1h1g1eD8f1h1g1eD8f1h1g1eD8f1h1g" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" integrity="sha512-c42qTSw/wPZ3/5LBzD+Bw5f7bSF2oxou6wEb+I/lqeaKV5FDIfMvvRp772y4jcJLKuGUOpbJMdg/BTl50fJYAw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        /* Root variables for consistent theming */
+        :root {
+            --primary-color: #1e40af;
+            --secondary-color: #3b82f6;
+            --text-color: #1f2937;
+            --bg-opacity: 0.95;
+            --shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Reset and base styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #f3f4f6;
+            color: var(--text-color);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            line-height: 1.5;
+        }
+
+        /* Slide container */
+        .slide {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            color: white;
+            position: relative;
+            overflow: hidden;
+            will-change: transform;
+        }
+
+        .slide:nth-child(even) {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        }
+
+        /* Content container */
+        .content {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255, 255, 255, var(--bg-opacity));
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            color: var(--text-color);
+            position: relative;
+            z-index: 10;
+            transform: translateZ(0);
+        }
+
+        /* Typography */
+        h1 {
+            font-size: clamp(1.75rem, 5vw, 2.5rem);
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            font-size: clamp(1.25rem, 4vw, 1.75rem);
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        h3 {
+            font-size: clamp(1rem, 3vw, 1.25rem);
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        p, li {
+            font-size: clamp(0.875rem, 2.5vw, 1rem);
+            margin-bottom: 0.5rem;
+        }
+
+        ul, ol {
+            list-style-position: inside;
+            margin-bottom: 1rem;
+        }
+
+        ul ul, ol ol {
+            margin-left: 1.5rem;
+        }
+
+        /* Button styles */
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 500;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background-color: #1e3a8a;
+            transform: scale(1.05);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.4s ease;
+        }
+
+        .btn:hover::after {
+            left: 100%;
+        }
+
+        /* Background decoration */
+        .bg-decor {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAGElEQVR4XmNgYGBgYGBgYGBgYGBgYGBgAJIQAQH3pWnBAAAAAElFTkSuQmCC');
+            opacity: 0.1;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Animations */
+        .animate-slide-in {
+            animation: slideIn 0.8s ease-out forwards;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 1s ease-in forwards;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Accessibility */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .content {
+                padding: 1rem;
+            }
+            .slide {
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+            h2 {
+                font-size: 1.25rem;
+            }
+            .content {
+                padding: 0.75rem;
+            }
+        }
+
+        /* Touch device optimization */
+        @media (hover: none) {
+            .btn:hover {
+                background-color: var(--primary-color);
+                transform: none;
+            }
+            .btn::after {
+                display: none;
+            }
+        }
+
+        /* High-density display optimization */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+            .content {
+                box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Slide 1: Title Slide -->
+    <section class="slide" aria-labelledby="title-slide">
+        <div class="bg-decor"></div>
+        <div class="content text-center animate-slide-in" id="title-slide">
+            <h1>Business Proposal</h1>
+            <h2>Consulting Services for LHCSA Licensing in New York</h2>
+            <div class="mt-6 space-y-2">
+                <p><strong>Prepared for:</strong> [Client Name]</p>
+                <p><strong>Prepared by:</strong> Mahamudul Hasan, CO-Founder & COO, Multivance Advisory Inc</p>
+                <p><strong>Date:</strong> September 17, 2025</p>
+                <p><strong>Contact:</strong> mhasan@multivance.net | 347-791-7183</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 2: Executive Summary -->
+    <section class="slide" aria-labelledby="executive-summary">
+        <div class="bg-decor"></div>
+        <div class="content animate-fade-in" id="executive-summary">
+            <h2>Executive Summary</h2>
+            <ul class="space-y-2">
+                <li><strong>Objective:</strong> Secure a Licensed Home Care Services Agency (LHCSA) license in New York.</li>
+                <li><strong>Challenge:</strong> Complex process requiring compliance with NYSDOH standards (Public Need, Financial Feasibility, Character & Competence).</li>
+                <li><strong>Solution:</strong> End-to-end consulting to guide you from application strategy to license issuance.</li>
+                <li><strong>Value Proposition:</strong>
+                    <ul class="ml-6 space-y-1">
+                        <li>Proven expertise in regulatory navigation and startup compliance.</li>
+                        <li>Faster, cost-efficient, and successful approval process.</li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Slide 3: Scope of Services (Phase 1 & 2) -->
+    <section class="slide" aria-labelledby="scope-services-1">
+        <div class="bg-decor"></div>
+        <div class="content animate-slide-in" id="scope-services-1">
+            <h2>Scope of Services</h2>
+            <div class="space-y-4">
+                <div>
+                    <h3>Phase 1: Strategic Planning & Eligibility</h3>
+                    <ul class="space-y-1">
+                        <li>Assess county-level public need (NYC or surrounding counties).</li>
+                        <li>Determine optimal pathway:
+                            <ul class="ml-6 space-y-1">
+                                <li>New CON Application</li>
+                                <li>Change of Ownership (Acquisition)</li>
+                                <li>Program-Exempt Application</li>
+                            </ul>
+                        </li>
+                        <li>Tailored strategy to minimize risk and reduce timeline.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Phase 2: Application Preparation (NYSE-CON)</h3>
+                    <ul class="space-y-1">
+                        <li>Prepare and file Certificate of Need (CON) application.</li>
+                        <li>Draft required schedules:
+                            <ul class="ml-6 space-y-1">
+                                <li>Public Need Narrative (data analysis, justification)</li>
+                                <li>Character & Competence documentation</li>
+                                <li>Financial Feasibility (3-year pro formas, startup capital plan)</li>
+                            </ul>
+                        </li>
+                        <li>Submit with $2,000 filing fee (client responsibility).</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 4: Scope of Services (Phase 3, 4, 5) -->
+    <section class="slide" aria-labelledby="scope-services-2">
+        <div class="bg-decor"></div>
+        <div class="content animate-slide-in" id="scope-services-2">
+            <h2>Scope of Services (Continued)</h2>
+            <div class="space-y-4">
+                <div>
+                    <h3>Phase 3: Policy & Procedure Manuals</h3>
+                    <ul class="space-y-1">
+                        <li>Develop NYSDOH-compliant manuals:
+                            <ul class="ml-6 space-y-1">
+                                <li>Intake and assessment</li>
+                                <li>Care planning and supervision</li>
+                                <li>Quality assurance & improvement (QAPI)</li>
+                                <li>Infection control & emergency preparedness</li>
+                                <li>HIPAA & wage parity compliance</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Phase 4: DOH/PHHPC Review Support</h3>
+                    <ul class="space-y-1">
+                        <li>Liaise with DOH and Public Health and Health Planning Council (PHHPC).</li>
+                        <li>Respond to requests for additional information.</li>
+                        <li>Ensure application stays on track.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Phase 5: Post-Approval Compliance & Operations</h3>
+                    <ul class="space-y-1">
+                        <li>Guidance on:
+                            <ul class="ml-6 space-y-1">
+                                <li>Home Care Worker Registry (HCWR) setup</li>
+                                <li>Wage Parity compliance (PHL §3614-c)</li>
+                                <li>Medicaid enrollment (eMedNY) & MLTC plan contracting</li>
+                                <li>DOH survey readiness and operational launch</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 5: Deliverables -->
+    <section class="slide" aria-labelledby="deliverables">
+        <div class="bg-decor"></div>
+        <div class="content animate-fade-in" id="deliverables">
+            <h2>Deliverables</h2>
+            <ul class="space-y-1">
+                <li>Completed LHCSA Certificate of Need Application (NYSE-CON submission).</li>
+                <li>Customized Policy & Procedure Manual tailored to client’s agency.</li>
+                <li>3-Year Financial Projection & Business Plan.</li>
+                <li>Ongoing compliance support until license issuance.</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Slide 6: Timeline -->
+    <section class="slide" aria-labelledby="timeline">
+        <div class="bg-decor"></div>
+        <div class="content animate-slide-in" id="timeline">
+            <h2>Timeline</h2>
+            <ul class="space-y-1">
+                <li><strong>Initial Strategy & Document Prep:</strong> 2–4 weeks</li>
+                <li><strong>Application Submission & DOH Review:</strong> 3–6 months (subject to NYSDOH schedule)</li>
+                <li><strong>Post-Approval Compliance & Launch:</strong> 1–2 months</li>
+                <li><strong>Note:</strong> Exact timing depends on NYSDOH review speed and Public Health Council scheduling.</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Slide 7: Investment & Fees -->
+    <section class="slide" aria-labelledby="investment-fees">
+        <div class="bg-decor"></div>
+        <div class="content animate-slide-in" id="investment-fees">
+            <h2>Investment & Fees</h2>
+            <div class="space-y-4">
+                <div>
+                    <h3>Option A: Flat Fee Package</h3>
+                    <ul class="space-y-1">
+                        <li><strong>$30,000:</strong> End-to-End LHCSA Licensing Consulting</li>
+                        <li>Covers all phases (strategy, application, manuals, DOH support, compliance setup).</li>
+                        <li>Payment terms: 50% upfront, 50% upon application submission.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Option B: Hybrid Success Model</h3>
+                    <ul class="space-y-1">
+                        <li><strong>$15,000 upfront</strong> + Partnership upon license approval.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Option C: Acquisition Consulting</h3>
+                    <ul class="space-y-1">
+                        <li><strong>$10,000 flat fee</strong> for assisting in acquisition of an existing LHCSA.</li>
+                        <li>Includes due diligence, DOH filings, and compliance transfer.</li>
+                    </ul>
+                </div>
+                <p><strong>Note:</strong> All NYS fees, legal filings, and third-party costs are the client’s responsibility.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slide 8: Why Work With Me -->
+    <section class="slide" aria-labelledby="why-work-with-me">
+        <div class="bg-decor"></div>
+        <div class="content animate-fade-in" id="why-work-with-me">
+            <h2>Why Work With Me</h2>
+            <ul class="space-y-1">
+                <li><strong>Expertise:</strong> Founder of multiple startups with proven compliance, legal, and regulatory navigation experience.</li>
+                <li><strong>Efficiency:</strong> Streamlined process to minimize delays and reduce costs.</li>
+                <li><strong>Comprehensive Support:</strong> From strategy to license issuance—no gaps.</li>
+                <li><strong>Trusted Advisor:</strong> Professional approach balancing compliance and business growth.</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- Slide 9: Next Steps -->
+    <section class="slide" aria-labelledby="next-steps">
+        <div class="bg-decor"></div>
+        <div class="content animate-slide-in" id="next-steps">
+            <h2>Next Steps</h2>
+            <ol class="list-decimal ml-6 space-y-1">
+                <li>Client reviews and approves proposal.</li>
+                <li>Service agreement drafted and signed.</li>
+                <li>Initial retainer paid (based on chosen option).</li>
+                <li>Kick-off meeting scheduled to begin document collection and strategy.</li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- Slide 10: Contact Information -->
+    <section class="slide" aria-labelledby="contact-info">
+        <div class="bg-decor"></div>
+        <div class="content text-center animate-slide-in" id="contact-info">
+            <h2>Contact Information</h2>
+            <div class="space-y-2">
+                <p><strong>Mahamudul Hasan</strong></p>
+                <p>CO-Founder & COO | Multivance Advisory Inc</p>
+                <p><strong>Email:</strong> mhasan@multivance.net</p>
+                <p><strong>Phone:</strong> 347-791-7183</p>
+                <p class="mt-4">Let’s secure your LHCSA license and launch your business successfully!</p>
+                <a href="mailto:mhasan@multivance.net" class="btn" aria-label="Contact Mahamudul Hasan">Get in Touch</a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Lazy-load animations for performance
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const content = entry.target.querySelector('.content');
+                    if (content) {
+                        content.classList.add('animate__animated', content.classList.contains('animate-slide-in') ? 'animate__slideInUp' : 'animate__fadeIn');
+                    }
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.2, rootMargin: '50px' });
+
+        document.querySelectorAll('.slide').forEach(slide => observer.observe(slide));
+
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', e => {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            });
+        });
+
+        // Optimize for touch devices
+        if ('ontouchstart' in window || navigator.maxTouchPoints) {
+            document.body.classList.add('touch-device');
+        }
+
+        // Preload critical assets
+        const preloadLink = document.createElement('link');
+        preloadLink.rel = 'preload';
+        preloadLink.href = 'https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css';
+        preloadLink.as = 'style';
+        document.head.appendChild(preloadLink);
+    </script>
+</body>
+</html>
